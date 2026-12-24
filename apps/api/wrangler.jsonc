@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "safai-setu",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat"],
+  // One Worker serves the PWA's static files and the API (TDD §5).
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB_CENTRAL", "database_name": "ss-central", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "../../packages/db/migrations/central" },
+    // The MVP runs one zone database; production adds DB_Z02..DB_Z09 with the same schema.
+    { "binding": "DB_Z01", "database_name": "ss-zone-01", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "../../packages/db/migrations/zone" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ss-media" }],
+  "vars": {
+    "AI_MODE": "mock",          // "live" uses the Workers AI binding below; "mock" is deterministic and offline
+    "DEMO_MODE": "1",           // enables demo login hints, sample photos, simulated GPS and /demo/reset
+    "AI_TEXT_MODEL": "@cf/meta/llama-3.1-8b-instruct"
+  },
+  // Seed photos are bundled so /demo/reset works the same locally and deployed.
+  "rules": [{ "type": "Data", "globs": ["**/*.webp"], "fallthrough": true }],
+  "observability": { "enabled": true }
+}

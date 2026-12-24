@@ -1,0 +1,10 @@
+{
+  "name": "@safai/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./central": "./src/schema/central.ts", "./zone": "./src/schema/zone.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": { "drizzle-orm": "0.45.4" },
+  "devDependencies": { "drizzle-kit": "0.31.11", "typescript": "7.1.2" }
+}

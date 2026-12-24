@@ -1,0 +1,20 @@
+{
+  "name": "safai-setu",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c green,blue \"pnpm --filter @safai/api dev\" \"pnpm --filter @safai/web dev\"",
+    "build": "pnpm --filter @safai/web build",
+    "db:migrate": "pnpm --filter @safai/api db:migrate:local",
+    "seed": "node tools/seed.mjs",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "deploy": "pnpm build && pnpm --filter @safai/api run deploy",
+    "smoke": "node apps/api/test/smoke.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0",
+    "typescript": "7.1.2"
+  }
+}

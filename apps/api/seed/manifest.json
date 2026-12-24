@@ -1,0 +1,282 @@
+{
+ "athwa-heap": {
+  "sha256": "3382520e33c613b3891638da086753c455ad9ed443664830ad3253fc6e9c4cc0",
+  "dhash": "00c0c0100018282f",
+  "bytes": 11938,
+  "width": 960,
+  "height": 720
+ },
+ "athwa-heap-2": {
+  "sha256": "2f090707c1eca3450f1397f58d6813f2088d20000a2732141e2eecaedea23b81",
+  "dhash": "00c0c00000b0b45f",
+  "bytes": 11226,
+  "width": 960,
+  "height": 720
+ },
+ "athwa-clean": {
+  "sha256": "742ed8b4258209e465040f99a40a09a3389b4d61fa3b69fbc596ffb81b57dbd0",
+  "dhash": "00c0c0000000040f",
+  "bytes": 5628,
+  "width": 960,
+  "height": 720
+ },
+ "ghoddod-heap": {
+  "sha256": "acb9b18f63d97b06b45052794e8988c269572f7d14ff8d44b1988cb6e204526c",
+  "dhash": "00c0c010100d4d4f",
+  "bytes": 12996,
+  "width": 960,
+  "height": 720
+ },
+ "ghoddod-clean": {
+  "sha256": "ea330ac49da843f5d532efb2cccf70c05f03c4a592106a49adf98f4bcb4aed51",
+  "dhash": "00c0c0001000040f",
+  "bytes": 5904,
+  "width": 960,
+  "height": 720
+ },
+ "lane-litter": {
+  "sha256": "196b7804f33865913910f54644d8508fb2e3ce7b815cbd36c3453c01ac5ea0fe",
+  "dhash": "00c0c0000043634f",
+  "bytes": 10508,
+  "width": 960,
+  "height": 720
+ },
+ "lane-clean": {
+  "sha256": "70f3ac3ee51f616f5d8766060deab1e99919865edccb8c0a0c0f99350baee833",
+  "dhash": "00c0c0100000040f",
+  "bytes": 5366,
+  "width": 960,
+  "height": 720
+ },
+ "market-bin": {
+  "sha256": "4a8d371087978ebd767702f26ec3b88e5b0da13009919066537813814cbb36bb",
+  "dhash": "00c0ce363653060f",
+  "bytes": 13108,
+  "width": 960,
+  "height": 720
+ },
+ "market-bin-clean": {
+  "sha256": "b4a37fdc009515b878bb952cab69741b5fa15f0ae5f5ee4b91e573aafa3bca30",
+  "dhash": "00c0ce363630040f",
+  "bytes": 6434,
+  "width": 960,
+  "height": 720
+ },
+ "canal-debris": {
+  "sha256": "accd82b9489d3b6004dea3a238026cb11ddac398d8c27bc5f598e2f4241c99ea",
+  "dhash": "00c0c010001c0f2f",
+  "bytes": 8030,
+  "width": 960,
+  "height": 720
+ },
+ "canal-animal": {
+  "sha256": "4cb694dce759df1b900f4f874177c108eccd8a4f2ae7673d3f2061a5515fee00",
+  "dhash": "40c0c0101030303f",
+  "bytes": 6824,
+  "width": 960,
+  "height": 720
+ },
+ "plot-debris": {
+  "sha256": "48fe24a61b5eee1bb18a7b7085fee40ea3c52c7cc47f0792b67d4b203a949f86",
+  "dhash": "00c0c0a0e00e0c0f",
+  "bytes": 11496,
+  "width": 960,
+  "height": 720
+ },
+ "busstop-heap": {
+  "sha256": "bf3b1699bdba616d0cb1512b79f840236949c39c4eeb1365861fa6182ace5cd0",
+  "dhash": "00c0ce0e0e142c0f",
+  "bytes": 9246,
+  "width": 960,
+  "height": 720
+ },
+ "busstop-clean": {
+  "sha256": "ab4a149bab50efeca4c143e00a2942eda225df31798e44c134ea0fd6cd2a61b6",
+  "dhash": "00c0ce0e0e04040f",
+  "bytes": 5950,
+  "width": 960,
+  "height": 720
+ },
+ "busstop-blurry": {
+  "sha256": "7312b282112425e683e344efbbd689b3b27af10f28ae45c4551d3be56ca00f1b",
+  "dhash": "00c0ce0e0e0e040f",
+  "bytes": 4662,
+  "width": 960,
+  "height": 720
+ },
+ "far-clean": {
+  "sha256": "858b77fef55c87adfa8fe528734a765b9a1c4043bfd4988db937b87b8ed06d9f",
+  "dhash": "00c0c0100000060f",
+  "bytes": 5500,
+  "width": 960,
+  "height": 720
+ },
+ "lane-heap": {
+  "sha256": "ca11f7b07271ed409532d1d33dbca618dfe7e3305cb19c5619a22e815ee092bb",
+  "dhash": "00c0c01000343c0f",
+  "bytes": 9448,
+  "width": 960,
+  "height": 720
+ },
+ "market-clean": {
+  "sha256": "893fb28b299c840094f86e2a01889833108101134c0d9178dfc81dfe036aa7c8",
+  "dhash": "00c0ce1e0e04040f",
+  "bytes": 6240,
+  "width": 960,
+  "height": 720
+ },
+ "market-bin-2": {
+  "sha256": "24156d241b08e97d85ee9f90a7d12d06035d7c418ee57a2f0a875e52ec62649d",
+  "dhash": "00c0ce36360c060f",
+  "bytes": 13348,
+  "width": 960,
+  "height": 720
+ },
+ "canal-heap": {
+  "sha256": "a3f77b64c87458c28e414b6bfbc604ae6969333053b318e41a17ceea950e3e9d",
+  "dhash": "20c0c01000d8d64f",
+  "bytes": 10826,
+  "width": 960,
+  "height": 720
+ },
+ "canal-clean": {
+  "sha256": "ee432d12756de174fe4c343cc0c50895f0b61a3b34f85ca43ab6bbe2088a250a",
+  "dhash": "00c0c0000000040f",
+  "bytes": 5568,
+  "width": 960,
+  "height": 720
+ },
+ "athwa-heap-3": {
+  "sha256": "a22db1fbe9123fccccc8331bf25e8fdb1471aae7f52e46a5c9190322c1533e2d",
+  "dhash": "00c0c000000a0a1f",
+  "bytes": 8332,
+  "width": 960,
+  "height": 720
+ },
+ "busstop-litter": {
+  "sha256": "804592f422fb84fb87d583926331badc265e5147aae0e46a65056076a8082357",
+  "dhash": "00c0ce0e0ea5924f",
+  "bytes": 10230,
+  "width": 960,
+  "height": 720
+ },
+ "market-heap": {
+  "sha256": "7fb81a85a5b03901aa13995e82a666a51deb8bbd833aed0c46b5f716b8bb2c51",
+  "dhash": "00c0ce1e0e584caf",
+  "bytes": 10024,
+  "width": 960,
+  "height": 720
+ },
+ "hist-1-before": {
+  "sha256": "ab6f3a6842ce5e06d0a66b932f6abf5408986341a679c3eb357b1d2ffad44803",
+  "dhash": "00c0c0000060600f",
+  "bytes": 8826,
+  "width": 960,
+  "height": 720
+ },
+ "hist-1-after": {
+  "sha256": "3e0d22a9c0c2e8c96ad7dae7c6bddde4cc62959eaacb82f679b8e987f02c4dbe",
+  "dhash": "00c0c0100000040f",
+  "bytes": 5402,
+  "width": 960,
+  "height": 720
+ },
+ "hist-2-before": {
+  "sha256": "03f75ce91353f68a978d79e42fe7520840305289748abb1224a816433abdae25",
+  "dhash": "00c0c01010484c0f",
+  "bytes": 9998,
+  "width": 960,
+  "height": 720
+ },
+ "hist-2-after": {
+  "sha256": "f3b76222a0b040e9317d534c356ff6c348ecced421f42a1e85ae3be5b110b591",
+  "dhash": "00c0c0000000040f",
+  "bytes": 5840,
+  "width": 960,
+  "height": 720
+ },
+ "hist-3-before": {
+  "sha256": "bb9c8f7d78c412302f238e258f5335fdfc7a13817526bb41e1f48c5b9b870540",
+  "dhash": "00c0c0000010120f",
+  "bytes": 9016,
+  "width": 960,
+  "height": 720
+ },
+ "hist-3-after": {
+  "sha256": "04b0949bf7899676e6a632469cc7f41e6c409064b7ba60194350b2e962e941bf",
+  "dhash": "00c0c0100000040f",
+  "bytes": 5530,
+  "width": 960,
+  "height": 720
+ },
+ "hist-4-before": {
+  "sha256": "672e6893e5f8c3ff8e849e9d37246879735280c10f97451cb76861d2021bb333",
+  "dhash": "00c0ce1e0e0c0c0f",
+  "bytes": 8836,
+  "width": 960,
+  "height": 720
+ },
+ "hist-4-after": {
+  "sha256": "65407d197cf1bdae5647e14c81248eaa11696607fa0dac87a7eb28fed3461210",
+  "dhash": "00c0ce0e0e04040f",
+  "bytes": 5810,
+  "width": 960,
+  "height": 720
+ },
+ "hist-5-before": {
+  "sha256": "4e1ec08e6f476b4960481134e47013ddd7b8eedafad214468f2cbb1da5de3dc0",
+  "dhash": "00c0c0100030340f",
+  "bytes": 9156,
+  "width": 960,
+  "height": 720
+ },
+ "hist-5-after": {
+  "sha256": "76c9dcffe2df49dfb6a772e93c3aad4a67063b44d3607495d5afe9b5a44a4f0a",
+  "dhash": "00c0c0000000040f",
+  "bytes": 5746,
+  "width": 960,
+  "height": 720
+ },
+ "hist-6-before": {
+  "sha256": "6ec91a4cb121837f433ef1aac52893264cd73a5cf3e1d376058ce3e848b54063",
+  "dhash": "00c0ce0e0e20280f",
+  "bytes": 10056,
+  "width": 960,
+  "height": 720
+ },
+ "hist-6-after": {
+  "sha256": "03a4b65886e466a2bd4237bf64e3c868db162aaa87e02c9fec7fe88b5caf8128",
+  "dhash": "00c0ce0e0e04040f",
+  "bytes": 6126,
+  "width": 960,
+  "height": 720
+ },
+ "hist-7-before": {
+  "sha256": "f2337f768628f2f80c746696731a1a475aa90920c2f96e274521b05e5008dc30",
+  "dhash": "00c0c01000e0e40f",
+  "bytes": 9356,
+  "width": 960,
+  "height": 720
+ },
+ "hist-7-after": {
+  "sha256": "7de25c53241be5237cba0560ffdaf34f7e90fdecef30710d0313764b728216c2",
+  "dhash": "00c0c0100000040f",
+  "bytes": 5410,
+  "width": 960,
+  "height": 720
+ },
+ "hist-8-before": {
+  "sha256": "460bd249b3759928e5eae4c45950bb13115c12715669e762f466157b325fa95e",
+  "dhash": "20c0c01000246c0f",
+  "bytes": 8892,
+  "width": 960,
+  "height": 720
+ },
+ "hist-8-after": {
+  "sha256": "b156632056108a2c9492fb077fefd82b8655579f9f4bf3acbabee3394ee4dad5",
+  "dhash": "04c0c0100000040f",
+  "bytes": 5646,
+  "width": 960,
+  "height": 720
+ }
+}

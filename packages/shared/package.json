@@ -1,0 +1,21 @@
+{
+  "name": "@safai/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7",
+    "h3-js": "4.5.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "typescript": "7.1.2"
+  }
+}

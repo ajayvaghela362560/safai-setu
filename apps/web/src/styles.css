@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+@import '@fontsource/noto-sans-gujarati/400.css';
+@import '@fontsource/noto-sans-gujarati/500.css';
+@import '@fontsource/noto-sans-gujarati/600.css';
+@import '@fontsource/noto-sans-gujarati/700.css';
+
+/*
+ * Safai Setu tokens. Field phones are cheap and used outdoors, so contrast is
+ * high, type is large, and every colour means one thing:
+ * red = overdue/blocked, amber = due soon/warning, blue = waiting for
+ * verification, violet = reopened, indigo dashed = AI suggestion, green = done.
+ */
+@theme {
+  --font-sans: 'Noto Sans Gujarati', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f4f5f1;
+  --color-surface: #ffffff;
+  --color-sunken: #eceee8;
+  --color-line: #d9ddd4;
+  --color-line-strong: #b9bfb3;
+  --color-ink: #17211c;
+  --color-ink-2: #46514b;
+  --color-ink-3: #6b756f;
+
+  --color-brand: #0b5d3b;
+  --color-brand-hover: #094c30;
+  --color-brand-soft: #e2f0e7;
+  --color-brand-ink: #083d27;
+
+  --color-danger: #b42318;
+  --color-danger-soft: #fdebe9;
+  --color-warn: #a64b00;
+  --color-warn-soft: #fff1df;
+  --color-info: #1f4fd1;
+  --color-info-soft: #e7eeff;
+  --color-violet: #6d34c9;
+  --color-violet-soft: #f1eafd;
+  --color-ai: #4338ca;
+  --color-ai-soft: #eef0ff;
+  --color-ok: #137a43;
+  --color-ok-soft: #e3f4e9;
+
+  --radius-card: 12px;
+  --shadow-card: 0 1px 0 rgb(23 33 28 / 0.04), 0 1px 3px rgb(23 33 28 / 0.06);
+  --shadow-sheet: 0 -8px 30px rgb(23 33 28 / 0.18);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  /* Gujarati matras need a little more line height than Latin text. */
+  h1, h2, h3 { line-height: 1.35; }
+  :focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; border-radius: 6px; }
+  button, [role='button'] { -webkit-tap-highlight-color: transparent; }
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
