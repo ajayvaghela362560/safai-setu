@@ -1,0 +1,73 @@
+# Checks for every pull request into staging or main, and the first job of every deploy.
+# Uses no secrets, so it is safe for pull requests from anyone.
+name: CI
+
+on:
+  pull_request:
+    branches: [staging, main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request cancels its older run; deploy runs are never cancelled here.
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  branch-flow:
+    name: Branch flow
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Feature → staging → main
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if [ "$BASE" = main ] && { [ "$HEAD" != staging ] || [ "$SAME_REPO" != true ]; }; then
+            echo "::error::Only this repository's staging branch can be merged into main. Open the pull request from '$HEAD' into staging instead."
+            exit 1
+          fi
+          echo "OK: $HEAD → $BASE"
+
+  checks:
+    name: Typecheck, test, build, smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      WRANGLER_HIDE_BANNER: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Check both deploy configs (dry run, no Cloudflare access)
+        run: |
+          node tools/cf-deploy.mjs staging --dry-run
+          node tools/cf-deploy.mjs production --dry-run
+
+      - name: Smoke test against a local Worker
+        run: |
+          pnpm db:migrate
+          (cd apps/api && nohup pnpm exec wrangler dev --port 8787 > "$RUNNER_TEMP/wrangler-dev.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS http://localhost:8787/api/v1/health > /dev/null 2>&1 && break; sleep 1; done
+          pnpm smoke
+
+      - name: Worker log
+        if: failure()
+        run: cat "$RUNNER_TEMP/wrangler-dev.log" || true

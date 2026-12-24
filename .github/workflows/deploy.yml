@@ -1,0 +1,94 @@
+# staging branch → staging environment, main branch → production.
+# Runs only on pushes (merged pull requests) and manual runs on those two branches, never on
+# pull requests, so code that has not been merged never sees the Cloudflare secrets.
+name: Deploy
+
+on:
+  push:
+    branches: [staging, main]
+  workflow_dispatch:
+    inputs:
+      reset_demo:
+        description: Reload the demo scenarios after deploying (replaces the demo data)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deploy per environment at a time; a newer push waits instead of cancelling a deploy.
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref_name == 'staging' || github.ref_name == 'main'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      TARGET: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      WRANGLER_SEND_METRICS: "false"
+      WRANGLER_HIDE_BANNER: "true"
+    steps:
+      # Secrets are given only to the steps that need them, not to the install step, so a
+      # dependency's install script can never read them.
+      - name: Check the Cloudflare secrets are set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (Settings → Secrets and variables → Actions). See README → Deploy."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # GitHub Free cannot protect branches in a private repository, so production checks
+      # it here: every commit on main must already be on staging. Merge commits are exempt.
+      - name: Production only ships what staging already has
+        if: env.TARGET == 'production'
+        run: |
+          git fetch --no-tags origin staging
+          extra=$(git rev-list --no-merges origin/staging..HEAD)
+          if [ -n "$extra" ]; then
+            echo "::error::main has commits that are not on staging: $(echo $extra | cut -c1-80). Merge feature branches into staging first, then merge staging into main with 'Create a merge commit' (not squash or rebase)."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Provision, migrate and deploy
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RESET_DEMO: ${{ inputs.reset_demo }}
+        run: node tools/cf-deploy.mjs "$TARGET"
+
+      # The full end-to-end check runs against staging only: it changes demo data.
+      - name: Smoke test staging, then reload clean demo data
+        if: env.TARGET == 'staging'
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          node apps/api/test/smoke.mjs "$URL"
+          node tools/seed.mjs "$URL"
