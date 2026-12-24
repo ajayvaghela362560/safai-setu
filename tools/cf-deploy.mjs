@@ -24,21 +24,25 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API_DIR = join(ROOT, 'apps/api');
+const WRANGLER = join(API_DIR, 'node_modules/wrangler/bin/wrangler.js');
 const args = process.argv.slice(2);
-const target = args.find((a) => !a.startsWith('--'));
 const dryRun = args.includes('--dry-run');
 const resetDemo = args.includes('--reset-demo') || process.env.RESET_DEMO === 'true';
 
+/** Log text as one line, so nothing (an API error, say) can start a GitHub Actions workflow command. */
+const oneLine = (v) => String(v).replace(/[\r\n]+/g, ' ');
 const fail = (msg, detail) => {
-  console.error(`::error::${msg}`);
-  if (detail) console.error(typeof detail === 'string' ? detail : JSON.stringify(detail, null, 2));
+  console.error(`::error::${oneLine(msg)}`);
+  if (detail) console.error(oneLine(JSON.stringify(detail)));
   process.exit(1);
 };
 
 // ---------- Config ----------
 const config = parseJsonc(readFileSync(join(API_DIR, 'wrangler.jsonc'), 'utf8'));
 const envs = Object.keys(config.env ?? {});
-if (!envs.includes(target)) fail(`Usage: node tools/cf-deploy.mjs <${envs.join('|')}> [--reset-demo] [--dry-run]`);
+const wanted = args.find((a) => !a.startsWith('--'));
+const target = envs.find((e) => e === wanted); // the config's own string, not the raw argument
+if (!target) fail(`Usage: node tools/cf-deploy.mjs <${envs.join('|')}> [--reset-demo] [--dry-run]`);
 const env = config.env[target];
 
 const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -82,7 +86,7 @@ async function ensureBucket(name) {
 // ---------- Wrangler ----------
 const generated = join(API_DIR, `wrangler.${target}.generated.json`);
 function wrangler(cmd, { capture = false } = {}) {
-  const r = spawnSync('pnpm', ['exec', 'wrangler', ...cmd, '--config', generated, '--env', target], {
+  const r = spawnSync(process.execPath, [WRANGLER, ...cmd, '--config', generated, '--env', target], {
     cwd: API_DIR,
     stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
     encoding: 'utf8',
@@ -100,7 +104,7 @@ if (!dryRun) {
   if (!sub.ok || !sub.body.result?.subdomain) {
     fail('This account has no workers.dev subdomain yet. Open Workers & Pages in the Cloudflare dashboard once to choose one, then re-run.', sub.errors);
   }
-  url = `https://${env.name}.${sub.body.result.subdomain}.workers.dev`;
+  url = workersDevUrl(env.name, sub.body.result.subdomain);
 }
 for (const [i, db] of env.d1_databases.entries()) {
   db.database_id = dryRun ? `00000000-0000-0000-0000-00000000000${i + 1}` : await d1Id(db.database_name);
@@ -133,7 +137,10 @@ let seeded = 'kept';
 if (env.vars?.DEMO_MODE === '1') {
   const zone = env.d1_databases.find((d) => d.binding === 'DB_Z01');
   const out = wrangler(['d1', 'execute', zone.database_name, '--remote', '--json', '--command', 'SELECT COUNT(*) AS n FROM tasks'], { capture: true });
-  const tasks = JSON.parse(out.slice(out.search(/^\s*\[/m)))[0].results[0].n; // --json prints an array
+  const lines = out.split('\n');
+  const start = lines.findIndex((l) => l.trimStart().startsWith('[')); // --json prints an array
+  if (start < 0) fail('Unexpected output from wrangler d1 execute --json.', out.slice(0, 300));
+  const tasks = JSON.parse(lines.slice(start).join('\n'))[0].results[0].n;
   if (tasks === 0 || resetDemo) {
     const s = spawnSync(process.execPath, [join(ROOT, 'tools/seed.mjs'), url], { stdio: 'inherit' });
     if (s.status !== 0) fail('Loading the demo data failed. See the output above.');
@@ -142,12 +149,13 @@ if (env.vars?.DEMO_MODE === '1') {
 }
 
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${url}\n`);
+const commit = sha ? ` · commit \`${sha}\`` : '';
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
     `### Deployed to ${target}`,
     '',
     `- **URL:** ${url}`,
-    `- **Worker:** \`${env.name}\`${sha ? ` · commit \`${sha}\`` : ''}`,
+    `- **Worker:** \`${env.name}\`${commit}`,
     `- **Demo data:** ${seeded}`,
     '- **Sign in:** any demo account on the login screen, PIN 1234',
     '',
@@ -155,25 +163,55 @@ if (process.env.GITHUB_STEP_SUMMARY) {
 }
 console.log(`✓ deployed ${target}: ${url} (demo data ${seeded})`);
 
+/** The Worker's workers.dev origin. Both parts must be DNS labels, whatever the API returned. */
+function workersDevUrl(worker, subdomain) {
+  const label = /^[a-z0-9-]{1,63}$/;
+  if (!label.test(worker) || !label.test(subdomain)) {
+    fail('The Worker name and workers.dev subdomain must be lowercase letters, digits and hyphens.');
+  }
+  return new URL(`https://${worker}.${subdomain}.workers.dev`).origin;
+}
+
 /** JSON with // and /* comments and trailing commas, as Wrangler allows. */
 function parseJsonc(text) {
   let out = '';
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"') {
-      const start = i;
-      for (i++; i < text.length && text[i] !== '"'; i++) if (text[i] === '\\') i++;
-      out += text.slice(start, i + 1);
-    } else if (ch === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++;
-      out += '\n';
-    } else if (ch === '/' && text[i + 1] === '*') {
-      const end = text.indexOf('*/', i + 2);
-      if (end < 0) throw new SyntaxError('wrangler.jsonc: unterminated /* comment');
-      i = end + 1;
-    } else if (ch === ',' && /^\s*[}\]]/.test(text.slice(i + 1))) {
-      // trailing comma: drop it
-    } else out += ch;
+  let i = 0;
+  while (i < text.length) {
+    const [kept, next] = jsoncToken(text, i);
+    out += kept;
+    i = next;
   }
   return JSON.parse(out);
+}
+
+/** The JSONC token at i: the text to keep from it, and where the next token starts. */
+function jsoncToken(text, i) {
+  const two = text.slice(i, i + 2);
+  if (text[i] === '"') {
+    const end = stringEnd(text, i);
+    return [text.slice(i, end), end];
+  }
+  if (two === '//') {
+    const nl = text.indexOf('\n', i);
+    return ['\n', nl < 0 ? text.length : nl + 1];
+  }
+  if (two === '/*') {
+    const end = text.indexOf('*/', i + 2);
+    if (end < 0) throw new SyntaxError('wrangler.jsonc: unterminated /* comment');
+    return [' ', end + 2];
+  }
+  if (text[i] === ',' && isTrailingComma(text, i)) return ['', i + 1];
+  return [text[i], i + 1];
+}
+
+function stringEnd(text, start) {
+  let j = start + 1;
+  while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+  return j + 1;
+}
+
+function isTrailingComma(text, comma) {
+  let j = comma + 1;
+  while (j < text.length && ' \t\r\n'.includes(text[j])) j++;
+  return text[j] === '}' || text[j] === ']';
 }
