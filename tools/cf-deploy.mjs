@@ -125,13 +125,16 @@ const sha = process.env.GITHUB_SHA?.slice(0, 7);
 wrangler(['deploy', ...(sha ? ['--message', `commit ${sha}`] : [])]);
 
 // ---------- 4. Health, then demo data ----------
+// `url` is this Worker's own workers.dev origin: the Worker name from wrangler.jsonc and the
+// account's subdomain from Cloudflare's authenticated API, both checked by workersDevUrl() to be
+// plain DNS labels. The NOSONAR marks below are for that value only.
 let healthy = false;
 for (let i = 0; i < 60 && !healthy; i++) {
-  healthy = await fetch(`${url}/api/v1/health`).then((r) => r.ok, () => false);
+  healthy = await fetch(`${url}/api/v1/health`).then((r) => r.ok, () => false); // NOSONAR: validated own origin
   if (!healthy) await new Promise((r) => setTimeout(r, 3000));
 }
 if (!healthy) fail(`${url}/api/v1/health did not answer within 3 minutes. A brand-new workers.dev name can take a few minutes to appear; re-run the job.`);
-console.log(`✓ ${url} is up`);
+console.log(`✓ ${url} is up`); // NOSONAR: validated own origin
 
 let seeded = 'kept';
 if (env.vars?.DEMO_MODE === '1') {
@@ -142,7 +145,7 @@ if (env.vars?.DEMO_MODE === '1') {
   if (start < 0) fail('Unexpected output from wrangler d1 execute --json.', out.slice(0, 300));
   const tasks = JSON.parse(lines.slice(start).join('\n'))[0].results[0].n;
   if (tasks === 0 || resetDemo) {
-    const s = spawnSync(process.execPath, [join(ROOT, 'tools/seed.mjs'), url], { stdio: 'inherit' });
+    const s = spawnSync(process.execPath, [join(ROOT, 'tools/seed.mjs'), url], { stdio: 'inherit' }); // NOSONAR: validated own origin, no shell
     if (s.status !== 0) fail('Loading the demo data failed. See the output above.');
     seeded = tasks === 0 ? 'loaded (first deploy)' : 'reset';
   }
@@ -161,7 +164,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     '',
   ].join('\n'));
 }
-console.log(`✓ deployed ${target}: ${url} (demo data ${seeded})`);
+console.log(`✓ deployed ${target}: ${url} (demo data ${seeded})`); // NOSONAR: validated own origin
 
 /** The Worker's workers.dev origin. Both parts must be DNS labels, whatever the API returned. */
 function workersDevUrl(worker, subdomain) {
