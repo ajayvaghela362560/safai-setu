@@ -128,12 +128,16 @@ wrangler(['deploy', ...(sha ? ['--message', `commit ${sha}`] : [])]);
 // `url` is this Worker's own workers.dev origin: the Worker name from wrangler.jsonc and the
 // account's subdomain from Cloudflare's authenticated API, both checked by workersDevUrl() to be
 // plain DNS labels. The NOSONAR marks below are for that value only.
-let healthy = false;
-for (let i = 0; i < 60 && !healthy; i++) {
-  healthy = await fetch(`${url}/api/v1/health`).then((r) => r.ok, () => false); // NOSONAR: validated own origin
-  if (!healthy) await new Promise((r) => setTimeout(r, 3000));
+// A new version can answer in one data centre before it reaches the one it is placed in,
+// so wait for five healthy answers in a row, each of which also queries both databases.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let streak = 0;
+for (let i = 0; i < 60 && streak < 5; i++) {
+  const up = await fetch(`${url}/api/v1/health?db=1`).then((r) => r.ok, () => false); // NOSONAR: validated own origin
+  streak = up ? streak + 1 : 0;
+  await sleep(up ? 1000 : 3000);
 }
-if (!healthy) fail(`${url}/api/v1/health did not answer within 3 minutes. A brand-new workers.dev name can take a few minutes to appear; re-run the job.`);
+if (streak < 5) fail(`${url}/api/v1/health did not answer steadily within 3 minutes. A brand-new workers.dev name can take a few minutes to appear; re-run the job.`);
 console.log(`✓ ${url} is up`); // NOSONAR: validated own origin
 
 let seeded = 'kept';
@@ -145,8 +149,14 @@ if (env.vars?.DEMO_MODE === '1') {
   if (start < 0) fail('Unexpected output from wrangler d1 execute --json.', out.slice(0, 300));
   const tasks = JSON.parse(lines.slice(start).join('\n'))[0].results[0].n;
   if (tasks === 0 || resetDemo) {
-    const s = spawnSync(process.execPath, [join(ROOT, 'tools/seed.mjs'), url], { stdio: 'inherit' }); // NOSONAR: validated own origin, no shell
-    if (s.status !== 0) fail('Loading the demo data failed. See the output above.');
+    // Loading resets the demo data, so a failed attempt is safe to repeat.
+    let loaded = false;
+    for (let attempt = 1; attempt <= 3 && !loaded; attempt++) {
+      if (attempt > 1) { console.log(`… retrying in 20 s (attempt ${attempt} of 3)`); await sleep(20_000); }
+      const s = spawnSync(process.execPath, [join(ROOT, 'tools/seed.mjs'), url], { stdio: 'inherit' }); // NOSONAR: validated own origin, no shell
+      loaded = s.status === 0;
+    }
+    if (!loaded) fail('Loading the demo data failed three times. See the output above.');
     seeded = tasks === 0 ? 'loaded (first deploy)' : 'reset';
   }
 }

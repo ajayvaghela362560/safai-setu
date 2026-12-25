@@ -17,17 +17,17 @@ import { requestId, requireRole, session } from './middleware';
 const api = new Hono<AppEnv>()
   .use('*', requestId)
   .use('*', session)
-  // ?db=1 also runs one query and reports the data centre that served it, which
-  // shows whether the Worker runs next to its database (see "placement" in wrangler.jsonc).
+  // ?db=1 also runs one query on each database and reports the data centre that served
+  // it, which shows whether the Worker runs next to them (see "placement" in wrangler.jsonc).
   .get('/health', async (c) => {
     if (c.req.query('db') === undefined) return c.json({ ok: true, time: Date.now() });
-    const started = Date.now();
-    const { meta } = await c.env.DB_CENTRAL.prepare('SELECT 1').run();
-    return c.json({
-      ok: true,
-      time: Date.now(),
-      db: { colo: meta.served_by_colo ?? null, region: meta.served_by_region ?? null, ms: Date.now() - started },
-    });
+    const probe = async (db: D1Database) => {
+      const started = Date.now();
+      const { meta } = await db.prepare('SELECT 1').run();
+      return { colo: meta.served_by_colo ?? null, region: meta.served_by_region ?? null, ms: Date.now() - started };
+    };
+    const [central, zone] = await Promise.all([probe(c.env.DB_CENTRAL), probe(c.env.DB_Z01)]);
+    return c.json({ ok: true, time: Date.now(), db: { central, zone } });
   })
   .route('/auth', auth)
   .get('/me', requireRole(), async (c) => {

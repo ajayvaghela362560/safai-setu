@@ -11,12 +11,6 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // A Worker normally runs in the data centre that receives the request, which for
-  // Indian free-plan traffic is often in Europe, while D1 lives in Asia-Pacific. Each
-  // API request makes several D1 queries in a row, so pin the Worker next to D1:
-  // GET /api/v1/health?db=1 showed the "apac" databases in Hong Kong (HKG).
-  // Static files are still served from the nearest data centre. Applies to every env.
-  "placement": { "region": "aws:ap-east-1" },
   "d1_databases": [
     { "binding": "DB_CENTRAL", "database_name": "ss-central", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "../../packages/db/migrations/central" },
     // The MVP runs one zone database; production adds DB_Z02..DB_Z09 with the same schema.
@@ -38,9 +32,17 @@
   // tools/cf-deploy.mjs creates any missing database or bucket by name, then writes the
   // database IDs into a generated copy of this file (wrangler.<env>.generated.json, git-ignored).
   // Bindings and vars are not inherited by an environment, so each one lists them in full.
+  //
+  // placement: a Worker normally runs in the data centre that receives the request, which
+  // for Indian free-plan traffic is often in Europe, while D1 lives in Asia-Pacific. Each
+  // API request makes several D1 queries in a row, so each environment pins its Worker
+  // next to its own databases, as reported by GET /api/v1/health?db=1; when they differ,
+  // next to the zone database, which most queries use. Static files are still served
+  // from the nearest data centre.
   "env": {
     "staging": {
       "name": "safai-setu-staging",
+      "placement": { "region": "aws:ap-southeast-1" }, // zone database in Singapore (SIN), central in Hong Kong (HKG)
       "d1_databases": [
         { "binding": "DB_CENTRAL", "database_name": "ss-central-staging", "migrations_dir": "../../packages/db/migrations/central" },
         { "binding": "DB_Z01", "database_name": "ss-zone-01-staging", "migrations_dir": "../../packages/db/migrations/zone" }
@@ -50,6 +52,7 @@
     },
     "production": {
       "name": "safai-setu",
+      "placement": { "region": "aws:ap-southeast-1" }, // central database in Singapore (SIN)
       "d1_databases": [
         { "binding": "DB_CENTRAL", "database_name": "ss-central", "migrations_dir": "../../packages/db/migrations/central" },
         { "binding": "DB_Z01", "database_name": "ss-zone-01", "migrations_dir": "../../packages/db/migrations/zone" }
