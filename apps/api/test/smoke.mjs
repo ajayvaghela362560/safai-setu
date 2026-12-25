@@ -51,7 +51,8 @@ async function upload(api, name, takenAt) {
 const csi = await login('CSI401');
 // Where the database answered from (deployed only) and how long one query took.
 const health = (await csi('/health?db=1')).json;
-ok(health.ok && health.db, `health: database answers (${health.db?.colo ?? 'local'}, ${health.db?.ms} ms)`);
+const where = (d) => `${d?.colo ?? 'local'} ${d?.ms} ms`;
+ok(health.ok && health.db?.central && health.db?.zone, `health: databases answer (central ${where(health.db?.central)}, zone ${where(health.db?.zone)})`);
 const reset = await csi('/demo/reset', { method: 'POST' });
 ok(reset.status === 200, 'demo reset', reset.json);
 

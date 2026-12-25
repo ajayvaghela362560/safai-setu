@@ -233,7 +233,7 @@ Each deploy runs [tools/cf-deploy.mjs](tools/cf-deploy.mjs), and every step is s
 
 The database IDs go into a git-ignored generated config, so no Cloudflare IDs are committed.
 
-The Worker is pinned to run next to its D1 databases (`placement` in [wrangler.jsonc](apps/api/wrangler.jsonc)). Without it, the Worker runs wherever the request lands, which for Indian free-plan traffic is often Europe, and each of a request's database queries crosses continents. `GET /api/v1/health?db=1` shows the data centre that answered a query and how long it took; the smoke test prints it in every deploy log.
+Each environment's Worker is pinned to run next to its own D1 databases (`placement` in [wrangler.jsonc](apps/api/wrangler.jsonc): Hong Kong for staging, Singapore for production, where Cloudflare put them). Without it, the Worker runs wherever the request lands, which for Indian free-plan traffic is often Europe, and each of a request's database queries crosses continents. `GET /api/v1/health?db=1` shows the data centre that answered each database and how long it took; the smoke test prints it in every staging deploy log.
 
 > On GitHub Free, a private repository can't have branch protection rules. That's why the pull request check and the production deploy enforce the flow themselves. Making the repository public, or GitHub Pro, lets you also add a ruleset that requires the "Branch flow" and "Typecheck, test, build, smoke" checks before merging.
 
