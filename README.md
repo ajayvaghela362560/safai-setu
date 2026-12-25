@@ -237,22 +237,32 @@ The database IDs go into a git-ignored generated config, so no Cloudflare IDs ar
 
 ### One-time setup
 
-1. **In Cloudflare:**
-   - Enable R2 under R2 Object Storage. Cloudflare may ask for a payment method even on the free tier.
-   - Open Workers & Pages once, so the account gets a `workers.dev` subdomain.
-2. **Create an API token** under Manage Account → Account API Tokens, or My Profile → API Tokens. Limit it to this one account and give it:
-   - Workers: **Admin**. The first deploy creates each Worker, which needs Admin.
-   - D1: **Admin**, to create the databases, apply migrations and count tasks.
-   - R2: **Admin**, to create the bucket.
-   - If your dashboard shows the older permission list, choose Account → Workers Scripts: Edit, D1: Edit, Workers R2 Storage: Edit and Account Settings: Read instead.
-3. **Add two repository secrets** under Settings → Secrets and variables → Actions → New repository secret:
+Run this once in a terminal, signed in to the GitHub CLI (`gh auth login`) as a repository admin:
 
-   | Secret | Value |
-   |---|---|
-   | `CLOUDFLARE_API_TOKEN` | the token from step 2 |
-   | `CLOUDFLARE_ACCOUNT_ID` | your account ID: Workers & Pages → Account details, or the 32-character ID in the dashboard URL |
+```bash
+node tools/setup-cloudflare.mjs
+```
 
-   From a terminal, `gh secret set CLOUDFLARE_API_TOKEN` prompts for the value, so it never reaches your shell history.
+[tools/setup-cloudflare.mjs](tools/setup-cloudflare.mjs):
+- prints a link that opens Cloudflare's "create token" form with these permissions filled in:
+  - Workers Scripts: Edit
+  - D1: Edit
+  - Workers R2 Storage: Edit
+  - Account Settings: Read
+- reads the token at a hidden prompt, then finds your account ID and checks Workers, D1 and R2 access. If R2 isn't enabled yet, it gives you the page to enable it and waits.
+- registers a `workers.dev` subdomain if the account has none. You choose the name.
+- saves the two repository secrets through `gh`, which encrypts them before upload.
+
+The token is never printed, written to disk or put on a command line.
+
+To do the same by hand, add the two secrets under Settings → Secrets and variables → Actions → New repository secret:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | an account API token with the four permissions above |
+| `CLOUDFLARE_ACCOUNT_ID` | your account ID: Workers & Pages → Account details |
+
+R2 must be enabled in the dashboard; Cloudflare may ask for a payment method even on the free tier.
 
 **How the secrets stay private:**
 - GitHub stores them encrypted and masks them in logs.
@@ -279,7 +289,7 @@ apps/web        PWA: field app (src/field), officer desk (src/supervisor), share
 apps/api        Worker: Hono routes, middleware (session, roles, idempotency), commit/transition, evidence, AI, demo seed
 packages/shared State machine, priority rule, categories and deadlines, business-rule constants, Zod schemas, hashing
 packages/db     D1 migrations (central + zone) and Drizzle schema
-tools           Deploy script (cf-deploy.mjs), seed script, sample-photo and demo-masters generators
+tools           Cloudflare setup (setup-cloudflare.mjs) and deploy (cf-deploy.mjs) scripts, seed script, sample-photo and demo-masters generators
 .github         CI (every pull request) and Deploy (staging and main branches) workflows
 ```
 
