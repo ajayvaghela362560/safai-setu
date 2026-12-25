@@ -39,11 +39,10 @@ async function upload(api, name, takenAt) {
   return { sha256: sha, dhash: JSON.parse(readFileSync(new URL('manifest.json', SEED)))[name].dhash, bytes: orig.length, width: 960, height: 720, takenAt };
 }
 
-// Where the database answered from (deployed only) and how long one query took.
-const health = await (await fetch(`${BASE}/health?db=1`)).json();
-ok(health.ok && health.db, `health: database answers (${health.db?.colo ?? 'local'}, ${health.db?.ms} ms)`);
-
 const csi = await login('CSI401');
+// Where the database answered from (deployed only) and how long one query took.
+const health = (await csi('/health?db=1')).json;
+ok(health.ok && health.db, `health: database answers (${health.db?.colo ?? 'local'}, ${health.db?.ms} ms)`);
 const reset = await csi('/demo/reset', { method: 'POST' });
 ok(reset.status === 200, 'demo reset', reset.json);
 
