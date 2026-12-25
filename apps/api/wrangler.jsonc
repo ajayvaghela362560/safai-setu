@@ -13,9 +13,10 @@
   },
   // A Worker normally runs in the data centre that receives the request, which for
   // Indian free-plan traffic is often in Europe, while D1 lives in Asia-Pacific. Each
-  // API request makes several D1 queries in a row, so pin the Worker next to D1.
+  // API request makes several D1 queries in a row, so pin the Worker next to D1:
+  // GET /api/v1/health?db=1 showed the "apac" databases in Hong Kong (HKG).
   // Static files are still served from the nearest data centre. Applies to every env.
-  "placement": { "region": "aws:ap-southeast-1" },
+  "placement": { "region": "aws:ap-east-1" },
   "d1_databases": [
     { "binding": "DB_CENTRAL", "database_name": "ss-central", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "../../packages/db/migrations/central" },
     // The MVP runs one zone database; production adds DB_Z02..DB_Z09 with the same schema.
