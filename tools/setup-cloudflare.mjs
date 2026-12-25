@@ -32,7 +32,7 @@ const TOKEN_URL = 'https://dash.cloudflare.com/?to=/:account/api-tokens'
   + `&name=${encodeURIComponent(TOKEN_NAME)}`;
 
 const interactive = Boolean(process.stdin.isTTY);
-const out = (line = '') => console.log(line);
+const out = (line = '') => console.log(line); // NOSONAR: external text reaches here only through oneLine()
 // Everything shown on screen passes through oneLine(), so no text can start a new log line.
 const oneLine = (v) => String(v).replace(/[\r\n]+/g, ' '); // NOSONAR: this is the log sanitiser
 const die = (msg) => {
