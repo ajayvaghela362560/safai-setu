@@ -177,7 +177,7 @@ Open <http://localhost:5173> for development, with hot reload; `/api` is proxied
 ```bash
 pnpm typecheck          # all packages
 pnpm test               # unit tests (priority rule)
-pnpm smoke              # 46 end-to-end API checks against a running Worker: all three steps and the business rules
+pnpm smoke              # 47 end-to-end API checks against a running Worker: all three steps and the business rules
 ```
 
 ### Demo walkthrough
@@ -219,7 +219,7 @@ Each Worker is served at `https://<worker>.<your-subdomain>.workers.dev`. Every 
 1. Work on a feature branch and open a pull request into `staging`. [CI](.github/workflows/ci.yml) runs on every pull request:
    - typecheck, unit tests and build;
    - a dry run of both deploy configs;
-   - the 46-check smoke test against a local Worker.
+   - the 47-check smoke test against a local Worker.
 2. Merging into `staging` runs [Deploy](.github/workflows/deploy.yml): the same checks, the deploy, the smoke test against the staging URL, then a clean reload of the demo data.
 3. Open a pull request from `staging` into `main` and merge it with **Create a merge commit**. That deploys production.
    - A pull request into `main` from any other branch fails the "Branch flow" check.
@@ -232,6 +232,8 @@ Each deploy runs [tools/cf-deploy.mjs](tools/cf-deploy.mjs), and every step is s
 - waits for `/api/v1/health`, then loads the demo data on the first deploy.
 
 The database IDs go into a git-ignored generated config, so no Cloudflare IDs are committed.
+
+The Worker is pinned to run next to its D1 databases (`placement` in [wrangler.jsonc](apps/api/wrangler.jsonc)). Without it, the Worker runs wherever the request lands, which for Indian free-plan traffic is often Europe, and each of a request's database queries crosses continents. `GET /api/v1/health?db=1` shows the data centre that answered a query and how long it took; the smoke test prints it in every deploy log.
 
 > On GitHub Free, a private repository can't have branch protection rules. That's why the pull request check and the production deploy enforce the flow themselves. Making the repository public, or GitHub Pro, lets you also add a ruleset that requires the "Branch flow" and "Typecheck, test, build, smoke" checks before merging.
 
