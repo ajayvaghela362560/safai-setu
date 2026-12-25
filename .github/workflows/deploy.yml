@@ -60,8 +60,10 @@ jobs:
       # it here: every commit on main must already be on staging. Merge commits are exempt.
       - name: Production only ships what staging already has
         if: env.TARGET == 'production'
+        # fetch-depth: 0 already fetched every branch; fetching again would need the
+        # credentials the checkout deliberately does not keep.
         run: |
-          git fetch --no-tags origin staging
+          git rev-parse --verify --quiet origin/staging >/dev/null || { echo "::error::origin/staging was not fetched."; exit 1; }
           extra=$(git rev-list --no-merges origin/staging..HEAD)
           if [ -n "$extra" ]; then
             echo "::error::main has commits that are not on staging: $(echo $extra | cut -c1-80). Merge feature branches into staging first, then merge staging into main with 'Create a merge commit' (not squash or rebase)."
