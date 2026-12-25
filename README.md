@@ -2,7 +2,8 @@
 
 A Gujarati-first work app for Surat Municipal Corporation (SMC) sanitation staff. It takes a garbage complaint from intake to a **verified** clean-up, with photo evidence, a human decision at every step and a history that cannot be edited.
 
-> **Live demo:** _not deployed yet._ GitHub Actions deploys `staging` and `main` to Cloudflare, and each deploy run's summary shows the URL. See [Deploy](#deploy).
+> **Live demo:** https://safai-setu.ajayvaghela362560.workers.dev (production, deployed from `main`). Staging: https://safai-setu-staging.ajayvaghela362560.workers.dev. See [Deploy](#deploy).
+> **Reset:** *Reset demo data* (Help in the field app, or under your name in the officer desk sidebar) puts every sample task back to its starting state, timed from now. It takes about half a minute.
 > **Sign in:** pick a demo account on the login screen, or type an employee number below. Every PIN is **1234**.
 
 | Employee no. | Name (fictional) | Role | Opens |
@@ -212,7 +213,7 @@ GitHub Actions deploys two branches to Cloudflare:
 | `staging` | staging | `safai-setu-staging` | D1 `ss-central-staging`, `ss-zone-01-staging` · R2 `ss-media-staging` |
 | `main` | production | `safai-setu` | D1 `ss-central`, `ss-zone-01` · R2 `ss-media` |
 
-Each Worker is served at `https://<worker>.<your-subdomain>.workers.dev`. Every deploy run's summary shows its URL.
+Each Worker is served at `https://<worker>.<your-subdomain>.workers.dev`, here https://safai-setu.ajayvaghela362560.workers.dev and https://safai-setu-staging.ajayvaghela362560.workers.dev. Every deploy run's summary shows its URL.
 
 ### Branch flow: feature → staging → main
 
