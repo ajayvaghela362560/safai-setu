@@ -17,7 +17,18 @@ import { requestId, requireRole, session } from './middleware';
 const api = new Hono<AppEnv>()
   .use('*', requestId)
   .use('*', session)
-  .get('/health', (c) => c.json({ ok: true, time: Date.now() }))
+  // ?db=1 also runs one query and reports the data centre that served it, which
+  // shows whether the Worker runs next to its database (see "placement" in wrangler.jsonc).
+  .get('/health', async (c) => {
+    if (c.req.query('db') === undefined) return c.json({ ok: true, time: Date.now() });
+    const started = Date.now();
+    const { meta } = await c.env.DB_CENTRAL.prepare('SELECT 1').run();
+    return c.json({
+      ok: true,
+      time: Date.now(),
+      db: { colo: meta.served_by_colo ?? null, region: meta.served_by_region ?? null, ms: Date.now() - started },
+    });
+  })
   .route('/auth', auth)
   .get('/me', requireRole(), async (c) => {
     const u = c.get('user')!;

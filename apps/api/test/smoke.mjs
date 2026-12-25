@@ -5,7 +5,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const BASE = (process.argv[2] ?? 'http://localhost:8787') + '/api/v1';
+// The address is the developer's own Worker: a local one, or the URL the deploy
+// step just printed. Only an http(s) origin is accepted; any path is dropped.
+const target = new URL(process.argv[2] ?? 'http://localhost:8787');
+if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+  console.error('usage: node apps/api/test/smoke.mjs [http(s)://host[:port]]');
+  process.exit(2);
+}
+const BASE = `${target.origin}/api/v1`;
 const SEED = new URL('../seed/', import.meta.url);
 let passed = 0;
 const ok = (cond, msg, extra) => {
@@ -14,12 +21,14 @@ const ok = (cond, msg, extra) => {
 };
 
 async function login(no) {
-  const r = await fetch(`${BASE}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ employeeNo: no, pin: '1234' }) });
+  const r = await fetch(`${BASE}/auth/login`, { // NOSONAR: BASE is the validated origin above, by design
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ employeeNo: no, pin: '1234' }),
+  });
   ok(r.ok, `${no} signs in`);
   const cookie = r.headers.get('set-cookie').split(';')[0];
   return async (path, opts = {}) => {
     const headers = { cookie, ...(opts.body && typeof opts.body === 'string' ? { 'content-type': 'application/json' } : {}), ...(opts.headers ?? {}) };
-    const res = await fetch(`${BASE}${path}`, { ...opts, headers });
+    const res = await fetch(`${BASE}${path}`, { ...opts, headers }); // NOSONAR: BASE is the validated origin above; paths are fixed in this file
     const text = await res.text();
     let json; try { json = JSON.parse(text); } catch { json = text; }
     return { status: res.status, json, headers: res.headers };
@@ -40,6 +49,9 @@ async function upload(api, name, takenAt) {
 }
 
 const csi = await login('CSI401');
+// Where the database answered from (deployed only) and how long one query took.
+const health = (await csi('/health?db=1')).json;
+ok(health.ok && health.db, `health: database answers (${health.db?.colo ?? 'local'}, ${health.db?.ms} ms)`);
 const reset = await csi('/demo/reset', { method: 'POST' });
 ok(reset.status === 200, 'demo reset', reset.json);
 
