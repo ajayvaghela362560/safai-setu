@@ -11,6 +11,12 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  // A Worker normally runs in the data centre that receives the request, which for
+  // Indian free-plan traffic is often in Europe, while D1 lives in Asia-Pacific. Each
+  // API request makes several D1 queries in a row, so pin the Worker next to D1:
+  // GET /api/v1/health?db=1 showed the "apac" databases in Hong Kong (HKG).
+  // Static files are still served from the nearest data centre. Applies to every env.
+  "placement": { "region": "aws:ap-east-1" },
   "d1_databases": [
     { "binding": "DB_CENTRAL", "database_name": "ss-central", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "../../packages/db/migrations/central" },
     // The MVP runs one zone database; production adds DB_Z02..DB_Z09 with the same schema.
@@ -24,5 +30,32 @@
   },
   // Seed photos are bundled so /demo/reset works the same locally and deployed.
   "rules": [{ "type": "Data", "globs": ["**/*.webp"], "fallthrough": true }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "workers_dev": true,
+
+  // Deployed environments (pushes to the staging and main branches, see .github/workflows/deploy.yml).
+  // The top-level settings above are only for `wrangler dev`. No Cloudflare IDs are kept in git:
+  // tools/cf-deploy.mjs creates any missing database or bucket by name, then writes the
+  // database IDs into a generated copy of this file (wrangler.<env>.generated.json, git-ignored).
+  // Bindings and vars are not inherited by an environment, so each one lists them in full.
+  "env": {
+    "staging": {
+      "name": "safai-setu-staging",
+      "d1_databases": [
+        { "binding": "DB_CENTRAL", "database_name": "ss-central-staging", "migrations_dir": "../../packages/db/migrations/central" },
+        { "binding": "DB_Z01", "database_name": "ss-zone-01-staging", "migrations_dir": "../../packages/db/migrations/zone" }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ss-media-staging" }],
+      "vars": { "AI_MODE": "mock", "DEMO_MODE": "1", "AI_TEXT_MODEL": "@cf/meta/llama-3.1-8b-instruct" }
+    },
+    "production": {
+      "name": "safai-setu",
+      "d1_databases": [
+        { "binding": "DB_CENTRAL", "database_name": "ss-central", "migrations_dir": "../../packages/db/migrations/central" },
+        { "binding": "DB_Z01", "database_name": "ss-zone-01", "migrations_dir": "../../packages/db/migrations/zone" }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ss-media" }],
+      "vars": { "AI_MODE": "mock", "DEMO_MODE": "1", "AI_TEXT_MODEL": "@cf/meta/llama-3.1-8b-instruct" }
+    }
+  }
 }
