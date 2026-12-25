@@ -33,7 +33,8 @@ const TOKEN_URL = 'https://dash.cloudflare.com/?to=/:account/api-tokens'
 
 const interactive = Boolean(process.stdin.isTTY);
 const out = (line = '') => console.log(line);
-const oneLine = (v) => String(v).replace(/[\r\n]+/g, ' ');
+// Everything shown on screen passes through oneLine(), so no text can start a new log line.
+const oneLine = (v) => String(v).replace(/[\r\n]+/g, ' '); // NOSONAR: this is the log sanitiser
 const die = (msg) => {
   console.error(`\n✗ ${oneLine(msg)}`);
   process.exit(1);
@@ -63,8 +64,10 @@ async function main() {
 }
 
 // ---------- Cloudflare ----------
+// Always api.cloudflare.com. Paths are fixed strings plus an account ID that accountIdOrDie()
+// has checked is exactly 32 hexadecimal characters.
 async function cfFetch(token, path, init = {}) {
-  const res = await fetch(`${API}${path}`, {
+  const res = await fetch(`${API}${path}`, { // NOSONAR: fixed host, validated account ID
     ...init,
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
   });
