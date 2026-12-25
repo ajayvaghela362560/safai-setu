@@ -36,12 +36,13 @@
   // placement: a Worker normally runs in the data centre that receives the request, which
   // for Indian free-plan traffic is often in Europe, while D1 lives in Asia-Pacific. Each
   // API request makes several D1 queries in a row, so each environment pins its Worker
-  // next to its own databases, as reported by GET /api/v1/health?db=1. Static files are
-  // still served from the nearest data centre.
+  // next to its own databases, as reported by GET /api/v1/health?db=1; when they differ,
+  // next to the zone database, which most queries use. Static files are still served
+  // from the nearest data centre.
   "env": {
     "staging": {
       "name": "safai-setu-staging",
-      "placement": { "region": "aws:ap-east-1" }, // databases in Hong Kong (HKG)
+      "placement": { "region": "aws:ap-southeast-1" }, // zone database in Singapore (SIN), central in Hong Kong (HKG)
       "d1_databases": [
         { "binding": "DB_CENTRAL", "database_name": "ss-central-staging", "migrations_dir": "../../packages/db/migrations/central" },
         { "binding": "DB_Z01", "database_name": "ss-zone-01-staging", "migrations_dir": "../../packages/db/migrations/zone" }
@@ -51,7 +52,7 @@
     },
     "production": {
       "name": "safai-setu",
-      "placement": { "region": "aws:ap-southeast-1" }, // databases in Singapore (SIN)
+      "placement": { "region": "aws:ap-southeast-1" }, // central database in Singapore (SIN)
       "d1_databases": [
         { "binding": "DB_CENTRAL", "database_name": "ss-central", "migrations_dir": "../../packages/db/migrations/central" },
         { "binding": "DB_Z01", "database_name": "ss-zone-01", "migrations_dir": "../../packages/db/migrations/zone" }
