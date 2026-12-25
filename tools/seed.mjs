@@ -10,7 +10,12 @@ const login = await fetch(`${base}/auth/login`, {
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ employeeNo: 'SI301', pin: '1234' }),
 }).catch((e) => { console.error(`Cannot reach ${base}: ${e.message}. Is the Worker running (pnpm dev)?`); process.exit(1); });
-if (!login.ok) { console.error(`Sign-in failed (${login.status}). Did you run pnpm db:migrate?`, await login.text()); process.exit(1); }
+if (!login.ok) {
+  // One line, and short: a Cloudflare error page is a whole HTML document.
+  const detail = (await login.text()).replace(/[\r\n]+/g, ' ').slice(0, 200);
+  console.error(`Sign-in failed (${login.status}). Did you run pnpm db:migrate? ${detail}`);
+  process.exit(1);
+}
 const cookie = login.headers.get('set-cookie').split(';')[0];
 
 const r = await fetch(`${base}/demo/reset`, { method: 'POST', headers: { cookie } });
