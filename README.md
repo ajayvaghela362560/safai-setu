@@ -2,7 +2,7 @@
 
 A Gujarati-first work app for Surat Municipal Corporation (SMC) sanitation staff. It takes a garbage complaint from intake to a **verified** clean-up, with photo evidence, a human decision at every step and a history that cannot be edited.
 
-> **Live demo:** _not deployed yet. See [Deploy](#deploy)._
+> **Live demo:** _not deployed yet._ GitHub Actions deploys `staging` and `main` to Cloudflare, and each deploy run's summary shows the URL. See [Deploy](#deploy).
 > **Sign in:** pick a demo account on the login screen, or type an employee number below. Every PIN is **1234**.
 
 | Employee no. | Name (fictional) | Role | Opens |
@@ -153,7 +153,7 @@ The case study links the field evidence behind these choices: photo reports rais
 
 ## 6. How to run it locally
 
-Requirements: Node 22 or newer, and pnpm (`corepack enable` picks the version pinned in `package.json`). Python is not needed; the sample photos are committed.
+Requirements: Node 22 or newer (CI uses Node 26, see `.node-version`) and pnpm 12.28 (`npm install -g pnpm@12.28.0`). Python is not needed; the sample photos are committed.
 
 ```bash
 pnpm install
@@ -205,20 +205,82 @@ The extras are: a clean submission to approve, a reopened task, a task returned 
 
 ## Deploy
 
-Needs a Cloudflare account with R2 enabled. `AI_MODE=mock` needs no Workers AI usage.
+GitHub Actions deploys two branches to Cloudflare:
+
+| Branch | Environment | Worker | Cloudflare resources |
+|---|---|---|---|
+| `staging` | staging | `safai-setu-staging` | D1 `ss-central-staging`, `ss-zone-01-staging` · R2 `ss-media-staging` |
+| `main` | production | `safai-setu` | D1 `ss-central`, `ss-zone-01` · R2 `ss-media` |
+
+Each Worker is served at `https://<worker>.<your-subdomain>.workers.dev`. Every deploy run's summary shows its URL.
+
+### Branch flow: feature → staging → main
+
+1. Work on a feature branch and open a pull request into `staging`. [CI](.github/workflows/ci.yml) runs on every pull request:
+   - typecheck, unit tests and build;
+   - a dry run of both deploy configs;
+   - the 46-check smoke test against a local Worker.
+2. Merging into `staging` runs [Deploy](.github/workflows/deploy.yml): the same checks, the deploy, the smoke test against the staging URL, then a clean reload of the demo data.
+3. Open a pull request from `staging` into `main` and merge it with **Create a merge commit**. That deploys production.
+   - A pull request into `main` from any other branch fails the "Branch flow" check.
+   - The production deploy refuses any commit on `main` that isn't already on `staging`. A squash or rebase merge creates such commits.
+4. To redeploy, or to reset the demo data, open Actions → Deploy → Run workflow on `staging` or `main`.
+
+Each deploy runs [tools/cf-deploy.mjs](tools/cf-deploy.mjs), and every step is safe to repeat:
+- creates the environment's databases and bucket if they don't exist yet;
+- applies pending D1 migrations and deploys the Worker;
+- waits for `/api/v1/health`, then loads the demo data on the first deploy.
+
+The database IDs go into a git-ignored generated config, so no Cloudflare IDs are committed.
+
+> On GitHub Free, a private repository can't have branch protection rules. That's why the pull request check and the production deploy enforce the flow themselves. Making the repository public, or GitHub Pro, lets you also add a ruleset that requires the "Branch flow" and "Typecheck, test, build, smoke" checks before merging.
+
+### One-time setup
+
+Run this once in a terminal, signed in to the GitHub CLI (`gh auth login`) as a repository admin:
 
 ```bash
-cd apps/api
-npx wrangler login
-npx wrangler d1 create ss-central        # copy each database_id into wrangler.jsonc
-npx wrangler d1 create ss-zone-01
-npx wrangler r2 bucket create ss-media
-npx wrangler d1 migrations apply ss-central --remote
-npx wrangler d1 migrations apply ss-zone-01 --remote
-cd ../..
-pnpm run deploy                          # "run" matters: plain `pnpm deploy` is a pnpm built-in
-node tools/seed.mjs https://safai-setu.<your-subdomain>.workers.dev
+node tools/setup-cloudflare.mjs
 ```
+
+[tools/setup-cloudflare.mjs](tools/setup-cloudflare.mjs):
+- prints a link that opens Cloudflare's "create token" form with these permissions filled in:
+  - Workers Scripts: Edit
+  - D1: Edit
+  - Workers R2 Storage: Edit
+  - Account Settings: Read
+- reads the token at a hidden prompt, then finds your account ID and checks Workers, D1 and R2 access. If R2 isn't enabled yet, it gives you the page to enable it and waits.
+- registers a `workers.dev` subdomain if the account has none. You choose the name.
+- saves the two repository secrets through `gh`, which encrypts them before upload.
+
+The token is never printed, written to disk or put on a command line.
+
+To do the same by hand, add the two secrets under Settings → Secrets and variables → Actions → New repository secret:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | an account API token with the four permissions above |
+| `CLOUDFLARE_ACCOUNT_ID` | your account ID: Workers & Pages → Account details |
+
+R2 must be enabled in the dashboard; Cloudflare may ask for a payment method even on the free tier.
+
+**How the secrets stay private:**
+- GitHub stores them encrypted and masks them in logs.
+- The deploy workflow never runs for pull requests, so unmerged code can't read them, and pull requests from forks get no secrets at all.
+- Only the two steps that need them receive them. They are never in the environment of `pnpm install`.
+- Third-party actions are pinned to commit SHAs.
+- No token, account ID or database ID is in the repository, and `.gitignore` blocks `.env` and `.dev.vars` files.
+
+### Deploying from your machine
+
+```bash
+read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN   # paste the token: hidden, not saved in history
+export CLOUDFLARE_ACCOUNT_ID=<your account id>
+pnpm deploy:staging             # or pnpm deploy:production
+pnpm deploy:check               # dry run of both environments, needs no Cloudflare access
+```
+
+`node tools/cf-deploy.mjs <env> --reset-demo` deploys and reloads the demo data.
 
 ## Repository layout
 
@@ -227,7 +289,8 @@ apps/web        PWA: field app (src/field), officer desk (src/supervisor), share
 apps/api        Worker: Hono routes, middleware (session, roles, idempotency), commit/transition, evidence, AI, demo seed
 packages/shared State machine, priority rule, categories and deadlines, business-rule constants, Zod schemas, hashing
 packages/db     D1 migrations (central + zone) and Drizzle schema
-tools           Sample-photo generator and demo-masters generator, seed script
+tools           Cloudflare setup (setup-cloudflare.mjs) and deploy (cf-deploy.mjs) scripts, seed script, sample-photo and demo-masters generators
+.github         CI (every pull request) and Deploy (staging and main branches) workflows
 ```
 
 ## Known limitations

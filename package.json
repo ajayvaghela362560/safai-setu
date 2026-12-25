@@ -10,8 +10,10 @@
     "seed": "node tools/seed.mjs",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "deploy": "pnpm build && pnpm --filter @safai/api run deploy",
-    "smoke": "node apps/api/test/smoke.mjs"
+    "smoke": "node apps/api/test/smoke.mjs",
+    "deploy:staging": "pnpm build && node tools/cf-deploy.mjs staging",
+    "deploy:production": "pnpm build && node tools/cf-deploy.mjs production",
+    "deploy:check": "pnpm build && node tools/cf-deploy.mjs staging --dry-run && node tools/cf-deploy.mjs production --dry-run"
   },
   "devDependencies": {
     "concurrently": "10.1.0",
